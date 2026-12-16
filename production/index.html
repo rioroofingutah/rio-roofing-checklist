@@ -91,7 +91,7 @@ function renderJob(){
   h+='<h2 id="no">Not in scope — don\'t touch</h2><p class="m">Found on the inspection but not sold. Don\'t fix these unless the manager says so.</p><div class="ns">'+J.notscope.map(function(x){return '<figure><img src="'+x[0]+'" alt=""><figcaption>'+esc(x[1])+'</figcaption></figure>'}).join('')+'</div>';
   h+='<h2 id="sign">Sign-off: job complete</h2><ul class="ck"><li><input type="checkbox" id="cl1" data-k="clean-yard"><label for="cl1">Yard, driveway and gutters cleaned up</label></li><li><input type="checkbox" id="cl2" data-k="clean-roof"><label for="cl2">Roof cleaned, no loose tiles or debris</label></li></ul>';
   h+=[['lead','Crew lead'],['manager','Manager']].map(function(x){return '<div class="sg"><h3>'+x[1]+'</h3><input type="text" id="nm-'+x[0]+'" placeholder="Name"><canvas id="cv-'+x[0]+'"></canvas><div class="btns"><button class="sec" data-clr="'+x[0]+'">Clear</button></div></div>'}).join('');
-  h+='<textarea id="notes" rows="3" placeholder="Notes (sheets of decking replaced, anything changed)"></textarea><p></p><button class="big" id="submit">Submit sign-off</button><p class="st" id="st"></p>';
+  h+='<textarea id="notes" rows="3" placeholder="Notes (sheets of decking replaced, anything changed)"></textarea><p></p><button class="big" id="submit">Submit sign-off</button><p class="st" id="st"></p><p></p><button class="sec" id="reset" style="width:100%;justify-content:center">Start over (clear this phone\'s checks)</button>';
   app.innerHTML=h;
   document.querySelectorAll('[data-k]').forEach(function(el){el.checked=!!S.c[el.dataset.k]});
   $('#notes').value=S.notes||'';['lead','manager'].forEach(function(r){$('#nm-'+r).value=(S.nm||{})[r]||''});
@@ -122,6 +122,9 @@ document.addEventListener('click',function(e){var t=e.target;
   if(t.id==='adm'){admin();return}
   if(t.dataset.clr){pads[t.dataset.clr].clear();return}
   if(t.id==='submit'){submit();return}
+  if(t.dataset.so){showSO(t.dataset.so);return}
+  if(t.id==='sob'){signoffs();return}
+  if(t.id==='reset'){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again to clear everything';return}S={c:{},ph:{}};saveS();renderJob();return}
 });
 $('#lb').onclick=function(){$('#lb').style.display='none'};
 
@@ -135,9 +138,26 @@ function submit(){var st=$('#st');
 }
 
 function admin(){
-  app.innerHTML='<header><button class="sec" id="back" style="min-height:36px;padding:4px 10px;margin-bottom:8px">← Jobs</button><h1>Manage access</h1></header><h2>New invite</h2><input type="text" id="iname" placeholder="Name"><p></p><select id="irole"><option value="crew">Crew</option><option value="manager">Manager</option><option value="admin">Admin</option></select><div class="btns"><button id="mk">Make invite link</button></div><div id="out"></div><h2>People</h2><div id="ppl"><p class="m">Loading…</p></div>';
+  app.innerHTML='<header><button class="sec" id="back" style="min-height:36px;padding:4px 10px;margin-bottom:8px">← Jobs</button><h1>Manage access</h1></header><div class="btns"><button id="so" style="width:100%;justify-content:center">Sign-offs</button></div><h2>New invite</h2><input type="text" id="iname" placeholder="Name"><p></p><select id="irole"><option value="crew">Crew</option><option value="manager">Manager</option><option value="admin">Admin</option></select><div class="btns"><button id="mk">Make invite link</button></div><div id="out"></div><h2>People</h2><div id="ppl"><p class="m">Loading…</p></div>';
   $('#mk').onclick=function(){call('invite',{dk:dk,name:$('#iname').value,role:$('#irole').value}).then(showLink).catch(function(e){$('#out').innerHTML='<p class="err">'+esc(e.message)+'</p>'})};
+  $('#so').onclick=signoffs;
   loadPeople();
+}
+function signoffs(){
+  app.innerHTML='<header><button class="sec" id="adm" style="min-height:36px;padding:4px 10px;margin-bottom:8px">← Manage access</button><h1>Sign-offs</h1></header><div id="sol"><p class="m">Loading…</p></div>';
+  call('signoffs',{dk:dk}).then(function(r){$('#sol').innerHTML=r.list.length?r.list.map(function(s){return '<div class="card"><div><h3>'+esc(s.job)+'</h3><span class="m">'+esc(new Date(s.when).toLocaleString())+' · '+esc(s.by)+' · '+esc(s.photos)+' photos</span><br><span class="m">'+esc(s.signed)+'</span></div><button style="margin-left:auto" data-so="'+esc(s.id)+'">View</button></div>'}).join(''):'<p class="m">No sign-offs yet.</p>'}).catch(function(e){$('#sol').innerHTML='<p class="err">'+esc(e.message)+'</p>'});
+}
+function showSO(id){
+  app.innerHTML='<header><button class="sec" id="sob" style="min-height:36px;padding:4px 10px;margin-bottom:8px">← Sign-offs</button><h1>Sign-off</h1></header><div id="sod"><p class="m">Loading…</p></div>';
+  call('signoff',{dk:dk,id:id}).then(function(r){var i=r.info||{};var c=i.checks||{};
+    var done=Object.keys(c).filter(function(k){return /^item-/.test(k)&&c[k]}).map(function(k){return k.slice(5)});
+    var h='<h2>'+esc(i.slug)+'</h2><p class="m">Submitted by '+esc(i.by)+' · '+esc(new Date(i.at).toLocaleString())+'</p>';
+    h+='<h2>Signed</h2>'+(i.signs||[]).map(function(s){var img=r.imgs.filter(function(x){return x.name==='signature-'+s.role+'.png'})[0];return '<div class="sg"><h3>'+(s.role==='lead'?'Crew lead':'Manager')+': '+esc(s.name)+'</h3>'+(img?'<img src="'+img.src+'" style="width:100%;max-width:360px;background:#fff;border-radius:8px" alt="">':'')+'</div>'}).join('');
+    h+='<h2>Items done</h2><ul class="ck">'+done.map(function(d){return '<li>✓ '+esc(d)+'</li>'}).join('')+'</ul>';
+    if(i.notes)h+='<h2>Notes</h2><p>'+esc(i.notes)+'</p>';
+    var ph=r.imgs.filter(function(x){return /^after-/.test(x.name)});
+    h+='<h2>After photos ('+ph.length+')</h2><div class="ns">'+ph.map(function(x){return '<figure><img src="'+x.src+'" alt=""><figcaption>'+esc(x.name.replace(/^after-|\.jpg$/g,''))+'</figcaption></figure>'}).join('')+'</div>';
+    $('#sod').innerHTML=h;}).catch(function(e){$('#sod').innerHTML='<p class="err">'+esc(e.message)+'</p>'});
 }
 function showLink(r){$('#out').innerHTML='<div class="card"><input type="text" readonly value="'+esc(r.url)+'"><button id="cp">Copy link</button><span class="m">Works on the first phone that opens it, for 7 days.</span></div>';$('#cp').onclick=function(){navigator.clipboard.writeText(r.url).then(function(){$('#cp').textContent='Copied'}).catch(function(){})};loadPeople()}
 function loadPeople(){call('people',{dk:dk}).then(function(r){$('#ppl').innerHTML=r.people.map(function(p){return '<div class="card"><div><h3>'+esc(p.name)+'</h3><span class="m">'+esc(p.role)+' · '+(p.bound?'phone set up':'invite not opened yet')+'</span></div><span style="margin-left:auto;display:flex;gap:6px"><button class="sec" data-np="'+esc(p.token)+'">New phone link</button><button class="sec" data-rv="'+esc(p.token)+'">Revoke</button></span></div>'}).join('')||'<p class="m">Nobody yet.</p>';
