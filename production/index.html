@@ -79,9 +79,9 @@ function home(){
 var J=null,S=null;
 function openJob(slug){
   app.innerHTML='<p class="msg">Loading job…</p>';
-  call('job',{dk:dk,slug:slug}).then(function(r){J=JSON.parse(r.json);S=ls.get('rio_pp_s_'+slug)||{c:{},ph:{}};Object.keys(S.ph).forEach(function(k){if(k.indexOf('|')<0){S.ph[k+'|after']=(S.ph[k+'|after']||[]).concat(S.ph[k]);delete S.ph[k]}});renderJob()}).catch(fail);
+  call('job',{dk:dk,slug:slug}).then(function(r){J=JSON.parse(r.json);S=ls.get('rio_pp_s_'+slug)||{c:{},ph:{}};if(J.resetAt&&(!S.t||S.t<J.resetAt)){S={c:{},ph:{}}}Object.keys(S.ph).forEach(function(k){if(k.indexOf('|')<0){S.ph[k+'|after']=(S.ph[k+'|after']||[]).concat(S.ph[k]);delete S.ph[k]}});renderJob()}).catch(fail);
 }
-function saveS(){ls.set('rio_pp_s_'+J.slug,S)}
+function saveS(){S.t=Date.now();ls.set('rio_pp_s_'+J.slug,S)}
 function renderJob(){
   var h='<header><button class="sec" id="back" style="min-height:36px;padding:4px 10px;margin-bottom:8px">← Jobs</button><h1>'+esc(J.title)+'</h1><div class="row"><span><b>Start:</b> '+esc(J.start)+'</span><span><b>Manager:</b> '+esc(J.manager)+'</span>'+J.info.map(function(x){return '<span><b>'+esc(x[0])+':</b> '+esc(x[1])+'</span>'}).join('')+'</div>'+(J.labor?'<div class="row" style="font-size:17px"><span><b>Labor payout:</b> '+esc(J.labor)+(J.wo?' ('+esc(J.wo)+')':'')+'</span></div>':'')+'<div class="row"><a href="'+esc(J.maps)+'" target="_blank">'+esc(J.address)+' ↗</a></div></header>';
   h+='<nav class="nav"><a href="#scope">Scope map</a><a href="#work">Work</a><a href="#mats">Materials</a><a href="#no">Not in scope</a><a href="#sign">Sign-off</a></nav>';
