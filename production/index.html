@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Rio Production Package</title>
+<style>
+:root{--bg:#fff;--ink:#101418;--mute:#5a6068;--card:#f3f4f6;--line:#d6d9de;--acc:#ffd84a}
+@media (prefers-color-scheme:dark){:root{--bg:#101418;--ink:#eef0f2;--mute:#a7adb5;--card:#1a1f25;--line:#2a3038}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:hidden}
+main{max-width:780px;margin:0 auto;padding:0 14px 70px}
+h1{font-size:30px;line-height:1.05;margin:0}h2{font-size:22px;margin:26px 0 10px}h3{margin:0;font-size:18px}
+.m{color:var(--mute);font-size:15px}a{color:inherit}
+header{background:var(--acc);color:#101418;margin:0 -14px;padding:16px 14px}
+header .row{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;font-size:15px}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px 0;position:sticky;top:0;background:var(--bg);z-index:5;border-bottom:1px solid var(--line)}
+.nav a{flex:none;text-decoration:none;padding:8px 12px;border-radius:20px;background:var(--card);font-size:14px;font-weight:700}
+img.big{width:100%;border-radius:10px;display:block}
+.it{border:1px solid var(--line);border-radius:12px;margin:12px 0;overflow:hidden}
+.it .hd{display:flex;align-items:center;gap:10px;padding:12px}
+.sw{width:14px;align-self:stretch;border-radius:4px;flex:none}
+.q{margin-left:auto;font-weight:800;white-space:nowrap}
+.it ol{margin:0;padding:0 14px 6px 34px}.it li{margin:4px 0}
+.ph{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 12px}
+.ph img{flex:none;width:72%;max-width:320px;border-radius:8px;scroll-snap-align:start}
+.cap{padding:0 12px;font-size:14px;color:var(--mute)}
+.done{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px;border-top:1px solid var(--line);background:var(--card);font-weight:700}
+input[type=checkbox]{width:26px;height:26px;flex:none}
+.after{font-weight:500;font-size:14px;margin-left:auto}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;width:100%}.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:6px}
+.ck{list-style:none;padding:0;margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ck li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--line);min-height:50px}.ck li:first-child{border-top:0}
+.ns{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.ns figure{margin:0}.ns img{width:100%;border-radius:8px}.ns figcaption{font-size:14px}
+.sg{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0}
+input[type=text],select,textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+canvas{width:100%;height:150px;border:1px dashed var(--mute);border-radius:8px;background:#fff;touch-action:none;margin-top:8px;display:block}
+.btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+button,.btn{font:inherit;font-weight:700;min-height:48px;padding:10px 16px;border-radius:8px;border:0;background:#101418;color:#fff;cursor:pointer;display:inline-flex;align-items:center}
+button.sec,.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+button.big{width:100%;justify-content:center;font-size:19px;background:#1a7f37}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.msg{padding:40px 10px;text-align:center}
+.err{color:#c33;font-weight:700}
+#lb{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:20}#lb img{max-width:100%;max-height:100%}
+</style></head><body>
+<main id="app"><p class="msg">Loading…</p></main>
+<div id="lb"><img alt=""></div>
+<script>
+var TOKEN = (new URLSearchParams(location.search).get("i")||"").replace(/[^A-Za-z0-9]/g,"");
+if(TOKEN){try{history.replaceState(null,"",location.pathname)}catch(e){}}
+var API = "https://script.google.com/macros/s/AKfycbwmuusNHmCLORqhWpVfflo21t0GgKo23dLdazk-HHpMl9szShQCcm0pD7i0IQL7--O0/exec";
+(function(){
+var $=function(s){return document.querySelector(s)};
+var app=$('#app');
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var ls={get:function(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function call(action,args){return fetch(API,{method:'POST',credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action,args:args})}).then(function(r){if(!r.ok)throw new Error('Server error '+r.status);return r.json()}).then(function(r){if(!r||!r.ok)throw new Error(r?r.error:'No answer');return r},function(e){throw new Error(e.message&&/fetch|network/i.test(e.message)?'No connection. Try again.':e.message)})}
+function fail(e){app.innerHTML='<p class="msg err">'+esc(e.message||e)+'</p>'}
+var dk=ls.get('rio_pp_dk');var ME=null;
+function newKey(){var a=new Uint8Array(32);crypto.getRandomValues(a);return Array.prototype.map.call(a,function(b){return('0'+b.toString(16)).slice(-2)}).join('')}
+
+function start(){
+  if(TOKEN){
+    if(!dk){dk=newKey();ls.set('rio_pp_dk',dk)}
+    call('bind',{token:TOKEN,dk:dk}).then(function(r){ME=r;home()}).catch(fail);
+  } else if(dk){ call('me',{dk:dk}).then(function(r){ME=r;home()}).catch(fail); }
+  else fail('Open the invite link you were sent.');
+}
+
+function home(){
+  app.innerHTML='<p class="msg">Loading jobs…</p>';
+  call('jobs',{dk:dk}).then(function(r){
+    var h='<header><h1>Rio jobs</h1><div class="row">'+esc(ME.name)+'</div></header><h2>Current jobs</h2>';
+    h+=r.jobs.length?r.jobs.map(function(j){return '<div class="card"><div><h3>'+esc(j.title)+'</h3><span class="m">'+esc(j.start)+'</span></div><button style="margin-left:auto" data-open="'+esc(j.slug)+'">Open</button></div>'}).join(''):'<p class="m">No jobs right now.</p>';
+    if(ME.role==='admin')h+='<h2>Admin</h2><button class="sec" id="adm">Manage access</button>';
+    app.innerHTML=h;
+    if(r.jobs.length===1&&ME.role!=='admin')openJob(r.jobs[0].slug);
+  }).catch(fail);
+}
+
+var J=null,S=null;
+function openJob(slug){
+  app.innerHTML='<p class="msg">Loading job…</p>';
+  call('job',{dk:dk,slug:slug}).then(function(r){J=JSON.parse(r.json);S=ls.get('rio_pp_s_'+slug)||{c:{},ph:{}};renderJob()}).catch(fail);
+}
+function saveS(){ls.set('rio_pp_s_'+J.slug,S)}
+function renderJob(){
+  var h='<header><button class="sec" id="back" style="min-height:36px;padding:4px 10px;margin-bottom:8px">← Jobs</button><h1>'+esc(J.title)+'</h1><div class="row"><span><b>Start:</b> '+esc(J.start)+'</span><span><b>Manager:</b> '+esc(J.manager)+'</span>'+J.info.map(function(x){return '<span><b>'+esc(x[0])+':</b> '+esc(x[1])+'</span>'}).join('')+'</div><div class="row"><a href="'+esc(J.maps)+'" target="_blank">'+esc(J.address)+' ↗</a></div></header>';
+  h+='<nav class="nav"><a href="#scope">Scope map</a><a href="#work">Work</a><a href="#mats">Materials</a><a href="#no">Not in scope</a><a href="#sign">Sign-off</a></nav>';
+  h+='<h2 id="scope">Scope map</h2><img class="big" src="'+J.scope+'" alt=""><p class="m">Tap any photo to enlarge.</p>';
+  h+='<h2 id="work">Work order</h2>'+J.items.map(function(i){var k='item-'+i.id;return '<section class="it"><div class="hd"><span class="sw" style="background:'+esc(i.color)+'"></span><h3>'+esc(i.name)+'</h3><span class="q">'+esc(i.qty)+'</span></div><ol>'+i.steps.map(function(s){return '<li>'+esc(s)+'</li>'}).join('')+'</ol>'+(i.photos.length?'<div class="ph">'+i.photos.map(function(p){return '<img src="'+p+'" alt="">'}).join('')+'</div><p class="cap">'+esc(i.cap)+'</p>':'')+'<div class="done"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-k="'+k+'"> Done</label><label class="after btn sec">+ After photo<input type="file" accept="image/*" capture="environment" data-ph="'+esc(i.id)+'" hidden></label><div class="thumbs" id="th-'+esc(i.id)+'"></div></div></section>'}).join('');
+  h+='<h2 id="mats">Materials</h2><ul class="ck">'+J.mats.map(function(m,n){return '<li><input type="checkbox" id="m'+n+'" data-k="mat-'+n+'"><label for="m'+n+'">'+esc(m[0])+'</label><span class="q" style="font-size:15px;text-align:right">'+esc(m[1])+'</span></li>'}).join('')+'</ul>';
+  h+='<h2>Tools</h2><ul class="ck">'+J.tools.map(function(t,n){return '<li><input type="checkbox" id="t'+n+'" data-k="tool-'+n+'"><label for="t'+n+'">'+esc(t)+'</label></li>'}).join('')+'</ul>';
+  h+='<h2 id="no">Not in scope — don\'t touch</h2><p class="m">Found on the inspection but not sold. Don\'t fix these unless the manager says so.</p><div class="ns">'+J.notscope.map(function(x){return '<figure><img src="'+x[0]+'" alt=""><figcaption>'+esc(x[1])+'</figcaption></figure>'}).join('')+'</div>';
+  h+='<h2 id="sign">Sign-off: job complete</h2><ul class="ck"><li><input type="checkbox" id="cl1" data-k="clean-yard"><label for="cl1">Yard, driveway and gutters cleaned up</label></li><li><input type="checkbox" id="cl2" data-k="clean-roof"><label for="cl2">Roof cleaned, no loose tiles or debris</label></li></ul>';
+  h+=[['lead','Crew lead'],['manager','Manager']].map(function(x){return '<div class="sg"><h3>'+x[1]+'</h3><input type="text" id="nm-'+x[0]+'" placeholder="Name"><canvas id="cv-'+x[0]+'"></canvas><div class="btns"><button class="sec" data-clr="'+x[0]+'">Clear</button></div></div>'}).join('');
+  h+='<textarea id="notes" rows="3" placeholder="Notes (sheets of decking replaced, anything changed)"></textarea><p></p><button class="big" id="submit">Submit sign-off</button><p class="st" id="st"></p>';
+  app.innerHTML=h;
+  document.querySelectorAll('[data-k]').forEach(function(el){el.checked=!!S.c[el.dataset.k]});
+  $('#notes').value=S.notes||'';['lead','manager'].forEach(function(r){$('#nm-'+r).value=(S.nm||{})[r]||''});
+  Object.keys(S.ph).forEach(drawThumbs);
+  pads={};['lead','manager'].forEach(setupPad);
+  window.scrollTo(0,0);
+}
+function drawThumbs(id){var t=$('#th-'+id);if(t)t.innerHTML=(S.ph[id]||[]).map(function(p){return '<img src="'+p+'" alt="">'}).join('')}
+var pads={};
+function setupPad(r){var c=$('#cv-'+r),ctx=c.getContext('2d'),dr=false;var w=c.clientWidth,hh=c.clientHeight;c.width=w*2;c.height=hh*2;ctx.scale(2,2);ctx.lineWidth=2.4;ctx.lineCap='round';ctx.strokeStyle='#111';
+  var p={inked:false,c:c};pads[r]=p;
+  var pt=function(e){var b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+  c.onpointerdown=function(e){dr=true;p.inked=true;c.setPointerCapture(e.pointerId);var q=pt(e);ctx.beginPath();ctx.moveTo(q[0],q[1])};
+  c.onpointermove=function(e){if(!dr)return;var q=pt(e);ctx.lineTo(q[0],q[1]);ctx.stroke()};
+  c.onpointerup=function(){dr=false};
+  p.clear=function(){ctx.clearRect(0,0,c.width,c.height);p.inked=false};}
+function shrink(file){return new Promise(function(res){var im=new Image();im.onload=function(){var s=Math.min(1,1280/Math.max(im.width,im.height));var c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',0.72))};im.src=URL.createObjectURL(file)})}
+
+document.addEventListener('change',function(e){var t=e.target;
+  if(t.dataset.k&&J){S.c[t.dataset.k]=t.checked;saveS()}
+  if(t.dataset.ph&&t.files[0]){shrink(t.files[0]).then(function(d){(S.ph[t.dataset.ph]=S.ph[t.dataset.ph]||[]).push(d);saveS();drawThumbs(t.dataset.ph);t.value=''})}
+});
+document.addEventListener('input',function(e){if(!J)return;if(e.target.id==='notes'){S.notes=e.target.value;saveS()}if(/^nm-/.test(e.target.id)){S.nm=S.nm||{};S.nm[e.target.id.slice(3)]=e.target.value;saveS()}});
+document.addEventListener('click',function(e){var t=e.target;
+  if(t.tagName==='IMG'&&t.closest('#app')){$('#lb img').src=t.src;$('#lb').style.display='flex';return}
+  if(t.dataset.open){openJob(t.dataset.open);return}
+  if(t.id==='back'){J=null;home();return}
+  if(t.id==='adm'){admin();return}
+  if(t.dataset.clr){pads[t.dataset.clr].clear();return}
+  if(t.id==='submit'){submit();return}
+});
+$('#lb').onclick=function(){$('#lb').style.display='none'};
+
+function submit(){var st=$('#st');
+  var miss=J.items.filter(function(i){return i.id!=='osb'&&!S.c['item-'+i.id]});
+  if(miss.length){st.innerHTML='<span class="err">Check Done on: '+miss.map(function(i){return esc(i.name)}).join(', ')+'</span>';return}
+  var signs=[];for(var r of ['lead','manager']){var n=$('#nm-'+r).value.trim();if(!n||!pads[r].inked){st.innerHTML='<span class="err">Crew lead and manager both need a name and signature.</span>';return}signs.push({role:r,name:n,sig:pads[r].c.toDataURL('image/png'),at:new Date().toISOString()})}
+  var photos=[];Object.keys(S.ph).forEach(function(id){S.ph[id].forEach(function(img){photos.push({item:id,img:img})})});
+  $('#submit').disabled=true;st.textContent='Sending…';
+  call('submit',{dk:dk,slug:J.slug,data:{checks:S.c,signs:signs,photos:photos,notes:S.notes||''}}).then(function(){st.textContent='Sent. Thank you.';S.sent=Date.now();saveS()}).catch(function(e){$('#submit').disabled=false;st.innerHTML='<span class="err">'+esc(e.message)+' — try again.</span>'});
+}
+
+function admin(){
+  app.innerHTML='<header><button class="sec" id="back" style="min-height:36px;padding:4px 10px;margin-bottom:8px">← Jobs</button><h1>Manage access</h1></header><h2>New invite</h2><input type="text" id="iname" placeholder="Name"><p></p><select id="irole"><option value="crew">Crew</option><option value="manager">Manager</option><option value="admin">Admin</option></select><div class="btns"><button id="mk">Make invite link</button></div><div id="out"></div><h2>People</h2><div id="ppl"><p class="m">Loading…</p></div>';
+  $('#mk').onclick=function(){call('invite',{dk:dk,name:$('#iname').value,role:$('#irole').value}).then(showLink).catch(function(e){$('#out').innerHTML='<p class="err">'+esc(e.message)+'</p>'})};
+  loadPeople();
+}
+function showLink(r){$('#out').innerHTML='<div class="card"><input type="text" readonly value="'+esc(r.url)+'"><button id="cp">Copy link</button><span class="m">Works on the first phone that opens it, for 7 days.</span></div>';$('#cp').onclick=function(){navigator.clipboard.writeText(r.url).then(function(){$('#cp').textContent='Copied'}).catch(function(){})};loadPeople()}
+function loadPeople(){call('people',{dk:dk}).then(function(r){$('#ppl').innerHTML=r.people.map(function(p){return '<div class="card"><div><h3>'+esc(p.name)+'</h3><span class="m">'+esc(p.role)+' · '+(p.bound?'phone set up':'invite not opened yet')+'</span></div><span style="margin-left:auto;display:flex;gap:6px"><button class="sec" data-np="'+esc(p.token)+'">New phone link</button><button class="sec" data-rv="'+esc(p.token)+'">Revoke</button></span></div>'}).join('')||'<p class="m">Nobody yet.</p>';
+  document.querySelectorAll('[data-np]').forEach(function(b){b.onclick=function(){call('newphone',{dk:dk,token:b.dataset.np}).then(showLink)}});
+  document.querySelectorAll('[data-rv]').forEach(function(b){b.onclick=function(){if(b.dataset.sure){call('revoke',{dk:dk,token:b.dataset.rv}).then(loadPeople)}else{b.dataset.sure=1;b.textContent='Tap again to revoke'}}});
+}).catch(function(e){$('#ppl').innerHTML='<p class="err">'+esc(e.message)+'</p>'})}
+
+start();
+})();
+</script></body></html>
