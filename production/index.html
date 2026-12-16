@@ -24,6 +24,7 @@ img.big{width:100%;border-radius:10px;display:block}
 .done{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px;border-top:1px solid var(--line);background:var(--card);font-weight:700}
 input[type=checkbox]{width:26px;height:26px;flex:none}
 .after{font-weight:500;font-size:14px;margin-left:auto}
+.phs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}.pst .btn{width:100%;justify-content:center;padding:8px 4px;font-size:15px}.pst .thumbs{margin-top:6px}.pst .thumbs img{width:44px;height:44px}
 .thumbs{display:flex;gap:6px;flex-wrap:wrap;width:100%}.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:6px}
 .ck{list-style:none;padding:0;margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .ck li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-top:1px solid var(--line);min-height:50px}.ck li:first-child{border-top:0}
@@ -78,14 +79,14 @@ function home(){
 var J=null,S=null;
 function openJob(slug){
   app.innerHTML='<p class="msg">Loading job…</p>';
-  call('job',{dk:dk,slug:slug}).then(function(r){J=JSON.parse(r.json);S=ls.get('rio_pp_s_'+slug)||{c:{},ph:{}};renderJob()}).catch(fail);
+  call('job',{dk:dk,slug:slug}).then(function(r){J=JSON.parse(r.json);S=ls.get('rio_pp_s_'+slug)||{c:{},ph:{}};Object.keys(S.ph).forEach(function(k){if(k.indexOf('|')<0){S.ph[k+'|after']=(S.ph[k+'|after']||[]).concat(S.ph[k]);delete S.ph[k]}});renderJob()}).catch(fail);
 }
 function saveS(){ls.set('rio_pp_s_'+J.slug,S)}
 function renderJob(){
   var h='<header><button class="sec" id="back" style="min-height:36px;padding:4px 10px;margin-bottom:8px">← Jobs</button><h1>'+esc(J.title)+'</h1><div class="row"><span><b>Start:</b> '+esc(J.start)+'</span><span><b>Manager:</b> '+esc(J.manager)+'</span>'+J.info.map(function(x){return '<span><b>'+esc(x[0])+':</b> '+esc(x[1])+'</span>'}).join('')+'</div>'+(J.labor?'<div class="row" style="font-size:17px"><span><b>Labor payout:</b> '+esc(J.labor)+(J.wo?' ('+esc(J.wo)+')':'')+'</span></div>':'')+'<div class="row"><a href="'+esc(J.maps)+'" target="_blank">'+esc(J.address)+' ↗</a></div></header>';
   h+='<nav class="nav"><a href="#scope">Scope map</a><a href="#work">Work</a><a href="#mats">Materials</a><a href="#no">Not in scope</a><a href="#sign">Sign-off</a></nav>';
   h+='<h2 id="scope">Scope map</h2><img class="big" src="'+J.scope+'" alt=""><p class="m">Tap any photo to enlarge.</p>';
-  h+='<h2 id="work">Work order</h2>'+J.items.map(function(i){var k='item-'+i.id;return '<section class="it"><div class="hd"><span class="sw" style="background:'+esc(i.color)+'"></span><h3>'+esc(i.name)+'</h3><span class="q">'+esc(i.qty)+'</span></div><ol>'+i.steps.map(function(s){return '<li>'+esc(s)+'</li>'}).join('')+'</ol>'+(i.photos.length?'<div class="ph">'+i.photos.map(function(p){return '<img src="'+p+'" alt="">'}).join('')+'</div><p class="cap">'+esc(i.cap)+'</p>':'')+'<div class="done"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-k="'+k+'"> Done</label><label class="after btn sec">+ After photo<input type="file" accept="image/*" capture="environment" data-ph="'+esc(i.id)+'" hidden></label><div class="thumbs" id="th-'+esc(i.id)+'"></div></div></section>'}).join('');
+  h+='<h2 id="work">Work order</h2><p class="m" style="font-size:16px;color:inherit"><b>Before, during and after photos are required for every line item.</b> Tap + Before, + During or + After and add as many photos as you need for each step.</p>'+J.items.map(function(i){var k='item-'+i.id;return '<section class="it"><div class="hd"><span class="sw" style="background:'+esc(i.color)+'"></span><h3>'+esc(i.name)+'</h3><span class="q">'+esc(i.qty)+'</span></div><ol>'+i.steps.map(function(s){return '<li>'+esc(s)+'</li>'}).join('')+'</ol>'+(i.photos.length?'<div class="ph">'+i.photos.map(function(p){return '<img src="'+p+'" alt="">'}).join('')+'</div><p class="cap">'+esc(i.cap)+'</p>':'')+'<div class="done"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" data-k="'+k+'"> Done</label>'+phButtons(i.id)+'</div></section>'}).join('');
   h+='<h2 id="mats">Materials</h2><ul class="ck">'+J.mats.map(function(m,n){return '<li><input type="checkbox" id="m'+n+'" data-k="mat-'+n+'"><label for="m'+n+'">'+esc(m[0])+'</label><span class="q" style="font-size:15px;text-align:right">'+esc(m[1])+'</span></li>'}).join('')+'</ul>';
   h+='<h2>Tools</h2><ul class="ck">'+J.tools.map(function(t,n){return '<li><input type="checkbox" id="t'+n+'" data-k="tool-'+n+'"><label for="t'+n+'">'+esc(t)+'</label></li>'}).join('')+'</ul>';
   h+='<h2 id="no">Not in scope — don\'t touch</h2><p class="m">Found on the inspection but not sold. Don\'t fix these unless the manager says so.</p><div class="ns">'+J.notscope.map(function(x){return '<figure><img src="'+x[0]+'" alt=""><figcaption>'+esc(x[1])+'</figcaption></figure>'}).join('')+'</div>';
@@ -99,7 +100,8 @@ function renderJob(){
   pads={};['lead','manager'].forEach(setupPad);
   window.scrollTo(0,0);
 }
-function drawThumbs(id){var t=$('#th-'+id);if(t)t.innerHTML=(S.ph[id]||[]).map(function(p){return '<img src="'+p+'" alt="">'}).join('')}
+function phButtons(id){return '<div class="phs">'+[['before','Before'],['during','During'],['after','After']].map(function(s){return '<div class="pst"><label class="btn sec">+ '+s[1]+'<input type="file" accept="image/*" multiple data-ph="'+esc(id)+'" data-st="'+s[0]+'" hidden></label><div class="thumbs" id="th-'+esc(id)+'-'+s[0]+'"></div></div>'}).join('')+'</div>'}
+function drawThumbs(key){var k=key.split('|');var t=$('#th-'+k[0]+'-'+(k[1]||'after'));if(t)t.innerHTML=(S.ph[key]||[]).map(function(p){return '<img src="'+p+'" alt="">'}).join('')}
 var pads={};
 function setupPad(r){var c=$('#cv-'+r),ctx=c.getContext('2d'),dr=false;var w=c.clientWidth,hh=c.clientHeight;c.width=w*2;c.height=hh*2;ctx.scale(2,2);ctx.lineWidth=2.4;ctx.lineCap='round';ctx.strokeStyle='#111';
   var p={inked:false,c:c};pads[r]=p;
@@ -112,7 +114,7 @@ function shrink(file){return new Promise(function(res){var im=new Image();im.onl
 
 document.addEventListener('change',function(e){var t=e.target;
   if(t.dataset.k&&J){S.c[t.dataset.k]=t.checked;saveS()}
-  if(t.dataset.ph&&t.files[0]){shrink(t.files[0]).then(function(d){(S.ph[t.dataset.ph]=S.ph[t.dataset.ph]||[]).push(d);saveS();drawThumbs(t.dataset.ph);t.value=''})}
+  if(t.dataset.ph&&t.files.length){var key=t.dataset.ph+'|'+(t.dataset.st||'after');var fs=[].slice.call(t.files);fs.reduce(function(p,f){return p.then(function(){return shrink(f).then(function(d){(S.ph[key]=S.ph[key]||[]).push(d)})})},Promise.resolve()).then(function(){saveS();drawThumbs(key);t.value=''})}
 });
 document.addEventListener('input',function(e){if(!J)return;if(e.target.id==='notes'){S.notes=e.target.value;saveS()}if(/^nm-/.test(e.target.id)){S.nm=S.nm||{};S.nm[e.target.id.slice(3)]=e.target.value;saveS()}});
 document.addEventListener('click',function(e){var t=e.target;
@@ -131,8 +133,9 @@ $('#lb').onclick=function(){$('#lb').style.display='none'};
 function submit(){var st=$('#st');
   var miss=J.items.filter(function(i){return i.id!=='osb'&&!S.c['item-'+i.id]});
   if(miss.length){st.innerHTML='<span class="err">Check Done on: '+miss.map(function(i){return esc(i.name)}).join(', ')+'</span>';return}
+  var need=[];J.items.forEach(function(i){if(i.id==='osb')return;['before','during','after'].forEach(function(s){if(!(S.ph[i.id+'|'+s]||[]).length)need.push(i.name+': '+s)})});if(need.length){st.innerHTML='<span class="err">Add photos for: '+need.map(esc).join('; ')+'</span>';return}
   var signs=[];for(var r of ['lead','manager']){var n=$('#nm-'+r).value.trim();if(!n||!pads[r].inked){st.innerHTML='<span class="err">Crew lead and manager both need a name and signature.</span>';return}signs.push({role:r,name:n,sig:pads[r].c.toDataURL('image/png'),at:new Date().toISOString()})}
-  var photos=[];Object.keys(S.ph).forEach(function(id){S.ph[id].forEach(function(img){photos.push({item:id,img:img})})});
+  var photos=[];Object.keys(S.ph).forEach(function(key){var k=key.split('|');S.ph[key].forEach(function(img){photos.push({item:(k[1]||'after')+'_'+k[0],img:img})})});
   $('#submit').disabled=true;st.textContent='Sending…';
   call('submit',{dk:dk,slug:J.slug,data:{checks:S.c,signs:signs,photos:photos,notes:S.notes||''}}).then(function(){st.textContent='Sent. Thank you.';S.sent=Date.now();saveS()}).catch(function(e){$('#submit').disabled=false;st.innerHTML='<span class="err">'+esc(e.message)+' — try again.</span>'});
 }
@@ -156,7 +159,7 @@ function showSO(id){
     h+='<h2>Items done</h2><ul class="ck">'+done.map(function(d){return '<li>✓ '+esc(d)+'</li>'}).join('')+'</ul>';
     if(i.notes)h+='<h2>Notes</h2><p>'+esc(i.notes)+'</p>';
     var ph=r.imgs.filter(function(x){return /^after-/.test(x.name)});
-    h+='<h2>After photos ('+ph.length+')</h2><div class="ns">'+ph.map(function(x){return '<figure><img src="'+x.src+'" alt=""><figcaption>'+esc(x.name.replace(/^after-|\.jpg$/g,''))+'</figcaption></figure>'}).join('')+'</div>';
+    h+='<h2>Job photos ('+ph.length+')</h2><div class="ns">'+ph.map(function(x){return '<figure><img src="'+x.src+'" alt=""><figcaption>'+esc(x.name.replace(/^after-|\.jpg$/g,'').replace('_',' - '))+'</figcaption></figure>'}).join('')+'</div>';
     $('#sod').innerHTML=h;}).catch(function(e){$('#sod').innerHTML='<p class="err">'+esc(e.message)+'</p>'});
 }
 function showLink(r){$('#out').innerHTML='<div class="card"><input type="text" readonly value="'+esc(r.url)+'"><button id="cp">Copy link</button><span class="m">Works on the first phone that opens it, for 7 days.</span></div>';$('#cp').onclick=function(){navigator.clipboard.writeText(r.url).then(function(){$('#cp').textContent='Copied'}).catch(function(){})};loadPeople()}
