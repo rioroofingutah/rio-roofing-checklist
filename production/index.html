@@ -90,12 +90,12 @@ function renderJob(){
   h+='<h2 id="mats">Materials</h2><ul class="ck">'+J.mats.map(function(m,n){return '<li><input type="checkbox" id="m'+n+'" data-k="mat-'+n+'"><label for="m'+n+'">'+esc(m[0])+'</label><span class="q" style="font-size:15px;text-align:right">'+esc(m[1])+'</span></li>'}).join('')+'</ul>';
   h+='<h2>Tools</h2><ul class="ck">'+J.tools.map(function(t,n){return '<li><input type="checkbox" id="t'+n+'" data-k="tool-'+n+'"><label for="t'+n+'">'+esc(t)+'</label></li>'}).join('')+'</ul>';
   h+='<h2 id="no">Not in scope — don\'t touch</h2><p class="m">Found on the inspection but not sold. Don\'t fix these unless the manager says so.</p><div class="ns">'+J.notscope.map(function(x){return '<figure><img src="'+x[0]+'" alt=""><figcaption>'+esc(x[1])+'</figcaption></figure>'}).join('')+'</div>';
-  h+='<h2 id="sign">Sign-off: job complete</h2><ul class="ck"><li><input type="checkbox" id="cl1" data-k="clean-yard"><label for="cl1">Yard, driveway and gutters cleaned up</label></li><li><input type="checkbox" id="cl2" data-k="clean-roof"><label for="cl2">Roof cleaned, no loose tiles or debris</label></li></ul>';
+  h+='<h2 id="sign">Sign-off: job complete</h2><div class="sg"><h3>Your name (person filling out this form)</h3><input type="text" id="filler" placeholder="Type your full name" autocomplete="name"></div><ul class="ck"><li><input type="checkbox" id="cl1" data-k="clean-yard"><label for="cl1">Yard, driveway and gutters cleaned up</label></li><li><input type="checkbox" id="cl2" data-k="clean-roof"><label for="cl2">Roof cleaned, no loose tiles or debris</label></li></ul>';
   h+=[['lead','Crew lead'],['manager','Manager']].map(function(x){return '<div class="sg"><h3>'+x[1]+'</h3><input type="text" id="nm-'+x[0]+'" placeholder="Name"><canvas id="cv-'+x[0]+'"></canvas><div class="btns"><button class="sec" data-clr="'+x[0]+'">Clear</button></div></div>'}).join('');
   h+='<textarea id="notes" rows="3" placeholder="Notes (sheets of decking replaced, anything changed)"></textarea><p></p><button class="big" id="submit">Submit sign-off</button><p class="st" id="st"></p><p></p><button class="sec" id="reset" style="width:100%;justify-content:center">Start over (clear this phone\'s checks)</button>';
   app.innerHTML=h;
   document.querySelectorAll('[data-k]').forEach(function(el){el.checked=!!S.c[el.dataset.k]});
-  $('#notes').value=S.notes||'';['lead','manager'].forEach(function(r){$('#nm-'+r).value=(S.nm||{})[r]||''});
+  $('#notes').value=S.notes||'';$('#filler').value=S.filler||'';['lead','manager'].forEach(function(r){$('#nm-'+r).value=(S.nm||{})[r]||''});
   Object.keys(S.ph).forEach(drawThumbs);
   pads={};['lead','manager'].forEach(setupPad);
   window.scrollTo(0,0);
@@ -116,7 +116,7 @@ document.addEventListener('change',function(e){var t=e.target;
   if(t.dataset.k&&J){S.c[t.dataset.k]=t.checked;saveS()}
   if(t.dataset.ph&&t.files.length){var key=t.dataset.ph+'|'+(t.dataset.st||'after');var fs=[].slice.call(t.files);fs.reduce(function(p,f){return p.then(function(){return shrink(f).then(function(d){(S.ph[key]=S.ph[key]||[]).push(d)})})},Promise.resolve()).then(function(){saveS();drawThumbs(key);t.value=''})}
 });
-document.addEventListener('input',function(e){if(!J)return;if(e.target.id==='notes'){S.notes=e.target.value;saveS()}if(/^nm-/.test(e.target.id)){S.nm=S.nm||{};S.nm[e.target.id.slice(3)]=e.target.value;saveS()}});
+document.addEventListener('input',function(e){if(!J)return;if(e.target.id==='notes'){S.notes=e.target.value;saveS()}if(e.target.id==='filler'){S.filler=e.target.value;saveS()}if(/^nm-/.test(e.target.id)){S.nm=S.nm||{};S.nm[e.target.id.slice(3)]=e.target.value;saveS()}});
 document.addEventListener('click',function(e){var t=e.target;
   if(t.tagName==='IMG'&&t.closest('#app')){$('#lb img').src=t.src;$('#lb').style.display='flex';return}
   if(t.dataset.open){openJob(t.dataset.open);return}
@@ -133,11 +133,12 @@ $('#lb').onclick=function(){$('#lb').style.display='none'};
 function submit(){var st=$('#st');
   var miss=J.items.filter(function(i){return i.id!=='osb'&&!S.c['item-'+i.id]});
   if(miss.length){st.innerHTML='<span class="err">Check Done on: '+miss.map(function(i){return esc(i.name)}).join(', ')+'</span>';return}
+  var filler=($('#filler').value||'').trim();if(!filler){st.innerHTML='<span class="err">Type your name at the top of the sign-off.</span>';$('#filler').focus();return}
   var need=[];J.items.forEach(function(i){if(i.id==='osb')return;['before','during','after'].forEach(function(s){if(!(S.ph[i.id+'|'+s]||[]).length)need.push(i.name+': '+s)})});if(need.length){st.innerHTML='<span class="err">Add photos for: '+need.map(esc).join('; ')+'</span>';return}
   var signs=[];for(var r of ['lead','manager']){var n=$('#nm-'+r).value.trim();if(!n||!pads[r].inked){st.innerHTML='<span class="err">Crew lead and manager both need a name and signature.</span>';return}signs.push({role:r,name:n,sig:pads[r].c.toDataURL('image/png'),at:new Date().toISOString()})}
   var photos=[];Object.keys(S.ph).forEach(function(key){var k=key.split('|');S.ph[key].forEach(function(img){photos.push({item:(k[1]||'after')+'_'+k[0],img:img})})});
   $('#submit').disabled=true;st.textContent='Sending…';
-  call('submit',{dk:dk,slug:J.slug,data:{checks:S.c,signs:signs,photos:photos,notes:S.notes||''}}).then(function(){st.textContent='Sent. Thank you.';S.sent=Date.now();saveS()}).catch(function(e){$('#submit').disabled=false;st.innerHTML='<span class="err">'+esc(e.message)+' — try again.</span>'});
+  call('submit',{dk:dk,slug:J.slug,data:{checks:S.c,signs:signs,photos:photos,notes:'Filled out by: '+filler+(S.notes?' | '+S.notes:'')}}).then(function(){st.textContent='Sent. Thank you.';S.sent=Date.now();saveS()}).catch(function(e){$('#submit').disabled=false;st.innerHTML='<span class="err">'+esc(e.message)+' — try again.</span>'});
 }
 
 function admin(){
